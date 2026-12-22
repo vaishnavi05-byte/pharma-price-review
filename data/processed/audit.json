@@ -1,0 +1,16 @@
+{
+  "sdud_rows": 5313182,
+  "national_rows": 320438,
+  "suppressed_rows": 81748,
+  "disclosed_rows": 238690,
+  "disclosed_ndcs": 36785,
+  "nadac_rows": 1608416,
+  "snapshots": 53,
+  "review_snapshots": 14,
+  "jan_eligible_ndcs": 19087,
+  "matched_ndcs": 15727,
+  "products": 1924,
+  "historical_scripts": 432144307,
+  "anchor_observations": 26490,
+  "absent_anchor_dates": 446
+}

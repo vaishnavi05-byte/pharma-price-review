@@ -1,0 +1,39 @@
+table Calendar
+
+	column 'Snapshot'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: snapshot
+
+	column 'Anchors'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: anchors
+
+	column 'Comparable'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: comparable
+
+	column 'Alerts'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: alerts
+
+	column 'Mix %'
+		dataType: double
+		formatString: 0.000
+		summarizeBy: none
+		sourceColumn: priced_mix_pct
+
+	partition Calendar = m
+		mode: import
+		source =
+			let
+			    Packed = Text.Combine({"H4sIAAAAAAACClXRS4rDMAwG4H3PYhdJlh86TfFkAi20TUiy6PFHtpXCkPBvPlky8v6u635fDlff033Zdjctr7Vu9ec5u/qct2N36/aY5t/b6/G5rdNxIaDoAfV3KMQO9EOAKwB8jaRZsIjoRK5Sgjl5SkoYR0ih7hHNgzmPyCl1ZzJn31uDWJTcPWTz6KndDVoT0CF5zOdonjyWRmyRePh5v+xRjxaJFv+7F486vRQZoQWNSYzFIzThFlqYYHgajqAdlFIcIb17EeuOutcmMVlA3005d4ek62nUi3QG8XD+esBGZ+hL2Pk/Qze3UuoBAAA="}),
+			    Bytes = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.GZip),
+			    Rows = Csv.Document(Bytes, [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+			    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars=true]),
+			    Typed = Table.TransformColumnTypes(Headers, {{"snapshot", type text}, {"anchors", Int64.Type}, {"comparable", Int64.Type}, {"alerts", Int64.Type}, {"priced_mix_pct", type number}}, "en-US")
+			in
+			    Typed

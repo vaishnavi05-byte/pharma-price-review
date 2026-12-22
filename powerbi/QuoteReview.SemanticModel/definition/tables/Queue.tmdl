@@ -1,0 +1,85 @@
+table Queue
+
+	measure 'Products' = COUNTROWS(Queue)
+		formatString: #,0
+
+	measure 'Queue impact' = SUM(Queue[Impact USD])
+		formatString: $#,0.00
+
+	measure 'Largest increase' = MAX(Queue[Rise %]) / 100
+		formatString: 0.00%
+
+	measure 'Review impact' = SUM(Queue[Impact USD])
+		formatString: $#,0.00
+
+	column 'Rank'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: priority
+
+	column 'Product'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product
+
+	column 'Form'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: form
+
+	column 'Anchor NDC'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ndc
+
+	column 'Scripts'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: scripts
+
+	column 'Prior price'
+		dataType: double
+		formatString: $0.00000
+		summarizeBy: none
+		sourceColumn: previous_usd
+
+	column 'Unit price'
+		dataType: double
+		formatString: $0.00000
+		summarizeBy: none
+		sourceColumn: price_usd
+
+	column 'Rise %'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: rise_pct
+
+	column 'Impact USD'
+		dataType: double
+		formatString: $#,0.00
+		summarizeBy: none
+		sourceColumn: impact_usd
+
+	column 'Jump rank'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: growth_rank
+
+	column 'Rx rank'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: volume_rank
+
+	partition Queue = m
+		mode: import
+		source =
+			let
+			    Packed = Text.Combine({"H4sIAAAAAAACCm2T227aQBCG7/sUfoDJanb2fOmAlVgCjIgrpdwgCm6KcgAZSNS377+0UqFBCHZ8WD7/B/fd+6b7WKyXh452/Wbbbw6/MGzXx9WBfmz7V3pbr2i/6je7w552y9Xz8qnD0GPf9rhfHPfrvG/VnaZ+s+8WO+zcvOLWw+ncU7/9OPxc9Mu3Z3rfvhxfu9P8RVjcjZYbo0lT/dBM6nJeDwvDXIzvira8HVUttcvvL92BmJ1zzEGzkEnRe3IkymubmIwSSRbHRjlc1kExRyZLks4ZQuV0Vk3rtpy0hT0xBuX04euoosFytz++dOSj9cIuGsuUPH4CWac4mIghKJtECzllvCPtlcZ9pDWTN+ccQ4NRMy+n9aQq5JoW7yIo0QaGcGN8suSJVTLsAmnFwj5RUngYimBZIfHgnDMsDavHdtaU4+kNvvdVW1SzQru/ov4JshGuOS1AWe1jiKQtWE6zzUxnIihOOc9giTawjy1d6HE0vf/WNpNyWDeQ5D4LCjkXfCwb2BaybRo6TPCnIWqdDCEV7YDSKXgCzss5xGdBo3Ly0Exn5bwZVcVwhib8r0dsCokZMI+4vctO2Pz0AFgVvUEdvPI2H6VgYWwiewEKVLbNuHms2pzP/WBU6HitCkYHEehyhklHSV5ThGEWDJONEwYqKM0RKGATOcg6J0UaleOmndV3mVTNrhfbOY0KWYngOFRPsnnKGOjEar1BHAmmpYwRnMxNvsgn0bjOtjUPbTP607jBJwpMF5dfC1TOGRMNgoEMj3YJVlRR+1MP0F80MRcbYcaLd5SpmsO2cX1bFfpar5MYZO1ONYg2Rjxs9ozzv59Wm0WqXABBWDZSRB+//Abk3M66ggQAAA=="}),
+			    Bytes = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.GZip),
+			    Rows = Csv.Document(Bytes, [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+			    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars=true]),
+			    Typed = Table.TransformColumnTypes(Headers, {{"priority", Int64.Type}, {"product", type text}, {"form", type text}, {"ndc", type text}, {"scripts", Int64.Type}, {"previous_usd", type number}, {"price_usd", type number}, {"rise_pct", type number}, {"impact_usd", type number}, {"growth_rank", Int64.Type}, {"volume_rank", Int64.Type}}, "en-US")
+			in
+			    Typed

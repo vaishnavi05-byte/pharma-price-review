@@ -1,0 +1,7 @@
+relationship 011b4701-7622-5214-acd7-6b28e303ec64
+	fromColumn: Rounds.Round
+	toColumn: Calendar.Snapshot
+
+relationship 4076a850-a0a0-5708-8a7a-7b13e087471a
+	fromColumn: Signals.Round
+	toColumn: Calendar.Snapshot

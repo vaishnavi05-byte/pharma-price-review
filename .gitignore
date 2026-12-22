@@ -1,0 +1,12 @@
+/data/raw/
+/build/
+.env
+*.part
+*.log
+__pycache__/
+*.pyc
+**/.pbi/
+*.abf
+.venv/
+.DS_Store
+Thumbs.db

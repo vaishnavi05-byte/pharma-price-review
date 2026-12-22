@@ -1,0 +1,99 @@
+table Rounds
+
+	measure 'Review limit' = SELECTEDVALUE(Rounds[Slots], 10)
+		formatString: #,0
+
+	measure 'Quote checks' = VAR k = [Review limit] RETURN CALCULATE(SUM(Rounds[Checked]), Rounds[Slots] = k)
+		formatString: #,0
+
+	measure 'Elevated checks' = VAR k = [Review limit] RETURN CALCULATE(SUM(Rounds[Still elevated]), Rounds[Slots] = k)
+		formatString: #,0
+
+	measure 'Missing checks' = VAR k = [Review limit] RETURN CALCULATE(SUM(Rounds[Unpriced]), Rounds[Slots] = k)
+		formatString: #,0
+
+	measure 'Hit rate' = DIVIDE([Elevated checks], [Quote checks] - [Missing checks])
+		formatString: 0.00%
+
+	measure 'Captured' = VAR k = [Review limit] RETURN CALCULATE(SUM(Rounds[Selected USD]), Rounds[Slots] = k)
+		formatString: $#,0.00
+
+	measure 'Pool' = VAR k = [Review limit] RETURN CALCULATE(SUM(Rounds[Pool USD]), Rounds[Slots] = k)
+		formatString: $#,0.00
+
+	measure 'Coverage' = DIVIDE([Captured], [Pool])
+		formatString: 0.00%
+
+	measure 'Cost coverage' = CALCULATE([Coverage], Rounds[Policy] = "Cost impact")
+		formatString: 0.00%
+
+	measure 'Jump coverage' = CALCULATE([Coverage], Rounds[Policy] = "Price jump")
+		formatString: 0.00%
+
+	measure 'Volume coverage' = CALCULATE([Coverage], Rounds[Policy] = "Rx volume")
+		formatString: 0.00%
+
+	measure 'Cost hit rate' = CALCULATE([Hit rate], Rounds[Policy] = "Cost impact")
+		formatString: 0.00%
+
+	measure 'Cost checks' = CALCULATE([Quote checks], Rounds[Policy] = "Cost impact")
+		formatString: #,0
+
+	column 'Round'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: review_date
+
+	column 'Policy'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rule
+
+	column 'Slots'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: capacity
+
+	column 'Candidates'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: candidates
+
+	column 'Checked'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: reviewed
+
+	column 'Still elevated'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: elevated
+
+	column 'Unpriced'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: unavailable
+
+	column 'Selected USD'
+		dataType: double
+		formatString: $#,0.00
+		summarizeBy: none
+		sourceColumn: captured_usd
+
+	column 'Pool USD'
+		dataType: double
+		formatString: $#,0.00
+		summarizeBy: none
+		sourceColumn: possible_usd
+
+	partition Rounds = m
+		mode: import
+		source =
+			let
+			    Packed = Text.Combine({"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"}),
+			    Bytes = Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), Compression.GZip),
+			    Rows = Csv.Document(Bytes, [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+			    Headers = Table.PromoteHeaders(Rows, [PromoteAllScalars=true]),
+			    Typed = Table.TransformColumnTypes(Headers, {{"review_date", type text}, {"rule", type text}, {"capacity", Int64.Type}, {"candidates", Int64.Type}, {"reviewed", Int64.Type}, {"elevated", Int64.Type}, {"unavailable", Int64.Type}, {"captured_usd", type number}, {"possible_usd", type number}}, "en-US")
+			in
+			    Typed
