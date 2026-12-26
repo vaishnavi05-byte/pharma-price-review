@@ -1,6 +1,7 @@
 """Generate three native Power BI pages and their portable semantic model."""
 import hashlib
-from model import model, emit, REPORT, BASE, measures, tables
+import csv
+from model import model, emit, REPORT, ROOT, BASE, measures, tables
 
 DEF = REPORT/'definition'
 INK, TEAL, LIGHT, WHITE, BLUE = '#142F45','#006958','#EDF4F5','#FFFFFF','#27508D'
@@ -43,9 +44,9 @@ class Page:
             'objects':{'background':prop(color=color(LIGHT),transparency=0)}})
         self.text(0,0,1360,70,'  '+heading,32,INK,WHITE)
         self.text(20,76,1320,48,subtitle,17,LIGHT,INK)
-        self.text(20,748,1320,48,foot,15,LIGHT,INK)
+        self.text(20,748,1320,48,foot,15,LIGHT,INK,tab_order=99)
 
-    def add(self,kind,box,groups=None,title=None,style=None,bg=WHITE,order=None):
+    def add(self,kind,box,groups=None,title=None,style=None,bg=WHITE,order=None,tab_order=None):
         x,y,w,h=box
         name=key(self.id+str(self.n))
         container={'background':prop(show=True,color=color(bg),transparency=0)}
@@ -65,15 +66,16 @@ class Page:
         if style:
             visual['objects']=style
         emit(self.dir/'visuals'/name/'visual.json',{'$schema':schemas+'visualContainer/2.15.0/schema.json',
-              'name':name,'position':{'x':x,'y':y,'width':w,'height':h,'z':1000*self.n,'tabOrder':self.n},
+              'name':name,'position':{'x':x,'y':y,'width':w,'height':h,'z':1000*self.n,
+                                      'tabOrder':self.n if tab_order is None else tab_order},
               'visual':visual})
         self.n+=1
 
-    def text(self,x,y,w,h,txt,px,bg,fg):
+    def text(self,x,y,w,h,txt,px,bg,fg,tab_order=None):
         run={'value':txt,'textStyle':{'fontFamily':'Segoe UI Semibold' if px>22 else 'Segoe UI',
              'fontSize':str(px)+'px','color':fg}}
         self.add('textbox',(x,y,w,h),style={'general':[{'properties':{'paragraphs':[
-            {'textRuns':[run],'horizontalTextAlignment':'left'}]}}]},bg=bg)
+            {'textRuns':[run],'horizontalTextAlignment':'left'}]}}]},bg=bg,tab_order=tab_order)
 
     def card(self,x,w,table,m,title):
         self.add('card',(x,130,w,108),{'Values':[(table,m)]},title,
@@ -84,12 +86,12 @@ class Page:
         self.add('slicer',(x,130,w,108),{'Values':[(table,col)]},title,
            {'data':prop(mode='Dropdown'),'selection':prop(strictSingleSelect=False,singleSelect=True)})
 
-    def table(self,box,t,fields,title,sort='Ascending'):
+    def table(self,box,t,fields,title,sort='Ascending',sort_by=None):
         self.add('tableEx',box,{'Values':[(t,c) for c in fields]},title,
                  {'grid':prop(rowPadding=6,textSize=12),
                   'columnHeaders':prop(fontColor=color(WHITE),backColor=color(INK),fontSize=11),
                   'values':prop(fontSize=11,fontColorPrimary=color(INK),backColorSecondary=color('#F1F7F7')),
-                  'total':prop(totals=False)},order=(t,fields[0],sort))
+                  'total':prop(totals=False)},order=(t,sort_by or fields[0],sort))
 
     def chart(self,kind,box,t,dim,val,title,series=None):
         groups={'Category':[(t,dim)],'Y':[(t,val)]}
@@ -103,26 +105,66 @@ class Page:
         self.add(kind,box,groups,title,style,order=order)
 
 
+def comparison_graphic():
+    """Show all nine results together for readers without Power BI."""
+    with (ROOT/'results/comparison.csv').open(encoding='utf-8',newline='') as f:
+        rows = {(r['rule'],int(r['capacity'])): r for r in csv.DictReader(f)}
+    limits = (5,10,20)
+    policies = ('Cost impact','Rx volume','Price jump')
+    bars = {(rule,k): float(rows[rule,k]['coverage_pct']) for rule in policies for k in limits}
+    scale = max(10, int(max(bars.values()) // 10 + 1) * 10)
+    svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img" aria-labelledby="title details">',
+        '<title id="title">Share of modeled extra cost covered by review limit</title>',
+        '<desc id="details">Each row shows coverage at 5, 10 and 20 slots per round. The same scale applies to all bars.</desc>',
+        f'<rect width="960" height="318" fill="{WHITE}"/>',
+        f'<rect width="960" height="62" fill="{INK}"/>',
+        f'<rect x="436" y="62" width="252" height="208" fill="{LIGHT}"/>',
+        f'<g font-family="Segoe UI, Arial, sans-serif" fill="{INK}" font-size="20" style="font-variant-numeric:tabular-nums">',
+        f'<text x="24" y="40" fill="{WHITE}" font-size="26" font-weight="600">Share of modeled extra cost covered by review limit</text>',
+        '<text x="24" y="98" font-weight="600">Ranking rule</text>',
+        '<path d="M24 114H936 M24 166H936 M24 218H936 M24 270H936" stroke="#CBDCDD"/>',
+    ]
+    for i,rule in enumerate(policies):
+        y = 147 + 52*i
+        svg.append(f'<text x="24" y="{y}">{rule}</text>')
+        for j,k in enumerate(limits):
+            x = 202 + 252*j
+            if i == 0:
+                label = '10 slots (default)' if k==10 else f'{k} slots'
+                svg.append(f'<text x="{x}" y="98" font-weight="600">{label}</text>')
+            value = bars[rule,k]
+            fill = TEAL if i==0 else BLUE
+            svg.append(f'<rect x="{x}" y="{y-16}" width="{144*value/scale:.2f}" height="18" fill="{fill}"/>')
+            svg.append(f'<text x="{x+218}" y="{y}" text-anchor="end" font-weight="600">{value:.2f}%</text>')
+    reviews = [rows['Cost impact',k]['reviews'] for k in limits]
+    rounds = rows['Cost impact',10]['rounds']
+    svg.append(f'<text x="24" y="301" font-size="18">{rounds} rounds in 2025 · {", ".join(reviews)} reviews per rule at 5, 10 and 20 slots · Bar scale 0–{scale}%</text>')
+    svg.append('</g></svg>')
+    return '\n'.join(svg)
+
+
 def build():
     model()
+    emit(ROOT/'docs/coverage.svg',comparison_graphic())
     emit(DEF/'version.json',{'$schema':schemas+'versionMetadata/1.0.0/schema.json','version':'2.0.0'})
     emit(DEF/'report.json',{'$schema':schemas+'report/3.4.0/schema.json',
         'themeCollection':{'baseTheme':{'name':'CY24SU06','type':'SharedResources',
         'reportVersionAtImport':{'visual':'1.8.0','report':'2.0.0','page':'1.3.0'}}},
         'settings':{'useEnhancedTooltips':True},'objects':{'outspacePane':prop(expanded=False)}})
     a=Page('Policy comparison','Generic drug sourcing   /   Which alerts deserve a quote?',
-        'Choose a review limit. Coverage measures the share of modeled cost increases still above the 5% threshold four weeks later.',
+        'Choose 5, 10 or 20 slots. “All” uses 10. Coverage is the share of modeled extra cost for alerts still elevated four weeks later.',
         '12 completed rounds in 2025. The default limit is 10 quotes. Dollars refer to a 10,000-fill scenario with 30 units per fill, not realized savings.')
     a.slicer(20,230,'Rounds','Slots','Quote limit per round')
     a.card(264,253,'Rounds','Cost coverage','Cost impact coverage')
     a.card(531,253,'Rounds','Volume coverage','Rx volume coverage')
     a.card(798,253,'Rounds','Jump coverage','Price jump coverage')
     a.card(1065,275,'Rounds','Cost checks','Cost impact reviews')
-    a.chart('barChart',(20,255,520,260),'Rounds','Policy','Coverage','Share of confirmed pressure covered')
-    a.chart('lineChart',(555,255,785,260),'Rounds','Round','Captured','Modeled pressure covered by review date (USD)','Policy')
+    a.chart('barChart',(20,255,520,260),'Rounds','Policy','Coverage','Share of modeled extra cost covered')
+    a.chart('lineChart',(555,255,785,260),'Rounds','Round','Captured','Modeled extra cost covered by review date (USD)','Policy')
     a.table((20,530,862,209),'Rounds',['Policy','Quote checks','Elevated checks','Missing checks','Hit rate','Captured','Pool','Coverage'],
-            'Trade-off between confirmed alerts and their share of cost pressure')
-    a.text(897,530,443,54,'  Reading the trade-off',23,INK,WHITE)
+            'Reviews, hit rate and cost coverage by rule',sort='Descending',sort_by='Coverage')
+    a.text(897,530,443,54,'  Example with 10 slots',23,INK,WHITE)
     a.text(897,584,443,155,'At a limit of 10, price jumps found 111 of 111 alerts still elevated. Cost impact found 95, but covered over seven times the modeled increase. July had only one qualifying alert.',18,WHITE,INK)
     b=Page('Quote shortlist','Supplier quote shortlist   /   31 December 2025',
         'Ten products ranked by the change in unit cost multiplied by the modeled purchase quantity. Filter by dosage form to inspect the shortlist.',

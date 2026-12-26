@@ -56,7 +56,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share of confirmed pressure covered'"
+                  "Value": "'Share of modeled extra cost covered'"
                 }
               }
             },

@@ -56,7 +56,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Modeled pressure covered by review date (USD)'"
+                  "Value": "'Modeled extra cost covered by review date (USD)'"
                 }
               }
             },

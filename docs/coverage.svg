@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="318" viewBox="0 0 960 318" role="img" aria-labelledby="title details">
+<title id="title">Share of modeled extra cost covered by review limit</title>
+<desc id="details">Each row shows coverage at 5, 10 and 20 slots per round. The same scale applies to all bars.</desc>
+<rect width="960" height="318" fill="#FFFFFF"/>
+<rect width="960" height="62" fill="#142F45"/>
+<rect x="436" y="62" width="252" height="208" fill="#EDF4F5"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#142F45" font-size="20" style="font-variant-numeric:tabular-nums">
+<text x="24" y="40" fill="#FFFFFF" font-size="26" font-weight="600">Share of modeled extra cost covered by review limit</text>
+<text x="24" y="98" font-weight="600">Ranking rule</text>
+<path d="M24 114H936 M24 166H936 M24 218H936 M24 270H936" stroke="#CBDCDD"/>
+<text x="24" y="147">Cost impact</text>
+<text x="202" y="98" font-weight="600">5 slots</text>
+<rect x="202" y="131" width="84.28" height="18" fill="#006958"/>
+<text x="420" y="147" text-anchor="end" font-weight="600">23.41%</text>
+<text x="454" y="98" font-weight="600">10 slots (default)</text>
+<rect x="454" y="131" width="109.73" height="18" fill="#006958"/>
+<text x="672" y="147" text-anchor="end" font-weight="600">30.48%</text>
+<text x="706" y="98" font-weight="600">20 slots</text>
+<rect x="706" y="131" width="142.96" height="18" fill="#006958"/>
+<text x="924" y="147" text-anchor="end" font-weight="600">39.71%</text>
+<text x="24" y="199">Rx volume</text>
+<rect x="202" y="183" width="31.21" height="18" fill="#27508D"/>
+<text x="420" y="199" text-anchor="end" font-weight="600">8.67%</text>
+<rect x="454" y="183" width="57.17" height="18" fill="#27508D"/>
+<text x="672" y="199" text-anchor="end" font-weight="600">15.88%</text>
+<rect x="706" y="183" width="88.06" height="18" fill="#27508D"/>
+<text x="924" y="199" text-anchor="end" font-weight="600">24.46%</text>
+<text x="24" y="251">Price jump</text>
+<rect x="202" y="235" width="8.96" height="18" fill="#27508D"/>
+<text x="420" y="251" text-anchor="end" font-weight="600">2.49%</text>
+<rect x="454" y="235" width="15.19" height="18" fill="#27508D"/>
+<text x="672" y="251" text-anchor="end" font-weight="600">4.22%</text>
+<rect x="706" y="235" width="31.32" height="18" fill="#27508D"/>
+<text x="924" y="251" text-anchor="end" font-weight="600">8.70%</text>
+<text x="24" y="301" font-size="18">12 rounds in 2025 · 56, 111, 221 reviews per rule at 5, 10 and 20 slots · Bar scale 0–40%</text>
+</g></svg>

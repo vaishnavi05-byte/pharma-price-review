@@ -55,7 +55,7 @@ Use Python 3.12 and the pinned packages in [requirements.txt](../requirements.tx
 | Run SQL | `python src/run.py` | Five MySQL exports and `build/workbench.sql` |
 | Check SQL independently | `python src/validate.py` | pandas and NumPy validation plus `results/sensitivity.csv` |
 | Compare quantities | `python src/quantities.py` | `results/unit_mix.csv` and `results/shortlist_change.csv` |
-| Rebuild Power BI source | `python src/report.py` | PBIP, report definitions and semantic model with the four embedded CSVs |
+| Rebuild Power BI source | `python src/report.py` | PBIP, report definitions, semantic model with the four embedded CSVs and the [coverage graphic](coverage.svg) from all nine comparisons |
 | Run the tests | `python -m unittest discover -s tests -v` | Data, ranking, missing-value and report checks |
 
 **MySQL.** Use MySQL 8 or later with both the server and client binaries. If detection fails, pass `--mysql-bin` followed by the full path to the bin directory. The runner creates a temporary data directory, uses local shared memory on Windows and shuts down the temporary server at the end. The Windows path was tested. A Unix socket option is included for other platforms.

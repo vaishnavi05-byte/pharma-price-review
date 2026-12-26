@@ -1,16 +1,20 @@
 # Which generic drug prices deserve a supplier quote?
 
+**[Explore the report and ask the analyst](https://retail-customer-studio.vercel.app/pharma/)**
+
+Try “Compare 5 vs 10 vs 20 reviews” in **Ask analyst**. Expand the calculation for its scope and source rows, or save a report. The shared [FastAPI service](https://github.com/vaishnavi05-byte/retail-customer-analytics-sql-python-excel/tree/main/portfolio) matches questions with MiniLM. This project supplies the [analysis functions](analyst/pharma_analysis.py) and aggregate evidence. Run `python -m unittest discover -s analyst/tests` to test the calculations.
+
 A pharmacy purchasing team can investigate **ten price increases every four weeks**. With 982 alerts in one February review alone, which products should buyers investigate first?
 
 This historical case study uses public US Medicaid data to compare three ways of allocating those ten slots. Python (pandas and NumPy) prepares the data and verifies the results. MySQL ranks and scores the alerts. Power BI lets a buyer change the review limit and inspect the products behind each result.
 
 [View the three-page report](docs/QuoteReview.pdf) · [Download Power BI](https://github.com/vaishnavi05-byte/pharma-price-review/raw/refs/heads/main/powerbi/QuoteReview.pbix) · [See the shortlist](results/queue.csv) · [Read the SQL](sql/02_review.sql)
 
-[![Power BI comparison of three supplier quote policies, with a bar chart, a timeline and the review results](docs/policy-comparison.png)](docs/QuoteReview.pdf)
+[![At 5, 10 and 20 review slots, dollar impact covers 23.41%, 30.48% and 39.71% of modeled extra cost. It leads all three comparisons.](docs/coverage.svg)](results/comparison.csv)
 
 ## A perfect hit rate missed most of the dollars
 
-Across 12 completed reviews in 2025, all 111 products selected by percentage increase were still above the threshold four weeks later. Together they accounted for just **4.22%** of the modeled extra cost. Ranking by the increase in cost per unit multiplied by expected quantity covered **30.48%** with the same workload.
+Across 12 completed rounds in 2025, all 111 alerts selected by percentage increase were still above the threshold four weeks later. Together they accounted for just **4.22%** of the modeled extra cost. Ranking by the increase in cost per unit multiplied by expected quantity covered **30.48%** with the same workload.
 
 | How the buyer chooses | Still elevated at follow-up | Hit rate | Share of modeled extra cost covered |
 |---|---:|---:|---:|
@@ -29,6 +33,8 @@ When the calculation used each product's share of reported Medicaid units, aprep
 **Recommendation.** Rank by dollar impact using local purchase quantities. Then check the invoice price, contract terms and supplier eligibility before requesting a quote. Use the public benchmark as a signal to investigate.
 
 ## Explore the analysis
+
+[![Saved Power BI report showing the three policies, the timeline and the ten-slot results](docs/policy-comparison.png)](docs/QuoteReview.pdf)
 
 1. **Policy comparison** shows how coverage changes with 5, 10 or 20 slots. Select a single limit. The default is 10.
 2. **Quote shortlist** shows the ten highest modeled impacts on December 31, 2025. This last round has no follow-up within the data.

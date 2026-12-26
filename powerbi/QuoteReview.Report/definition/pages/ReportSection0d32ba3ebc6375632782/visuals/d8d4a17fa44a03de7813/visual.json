@@ -56,7 +56,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trade-off between confirmed alerts and their share of cost pressure'"
+                  "Value": "'Reviews, hit rate and cost coverage by rule'"
                 }
               }
             },
@@ -213,16 +213,16 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
                     "Entity": "Rounds"
                   }
                 },
-                "Property": "Policy"
+                "Property": "Coverage"
               }
             },
-            "direction": "Ascending"
+            "direction": "Descending"
           }
         ]
       }

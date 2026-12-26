@@ -70,27 +70,42 @@ def prescriptions(audit):
     return grouped
 
 
+def price_panel(path, audit):
+    """Audit all weekly releases, then normalize only eligible review observations."""
+    cols = ['NDC Description', 'NDC', 'NADAC Per Unit', 'As of Date', 'Pricing Unit',
+            'Classification for Rate Setting', 'Pharmacy Type Indicator', 'OTC']
+    # A package usually appears in dozens of releases. Keep repeated text encoded
+    # and parse the small release calendar once. Preserve zeros in NDC identifiers.
+    types = {col: 'category' for col in cols if col != 'NADAC Per Unit'}
+    raw = pd.read_csv(path, usecols=cols, dtype=types)
+    dates = raw.pop('As of Date')
+    calendar = pd.to_datetime(dates.cat.categories, format='%m/%d/%Y')
+    if dates.isna().any() or not DATES.isin(calendar).all():
+        raise ValueError('Missing NADAC release date or review snapshot')
+    raw['date'] = calendar.take(dates.cat.codes)
+    if raw.NDC.isna().any() or not raw.NDC.cat.categories.str.fullmatch('[0-9]{11}').all():
+        raise ValueError('Expected an 11-digit NDC')
+    if raw.duplicated(['NDC', 'date']).any():
+        raise ValueError('Duplicate NDC on the same release date')
+    audit.update(nadac_rows=len(raw), snapshots=len(calendar.unique()), review_snapshots=len(DATES))
+    select = (raw.date.isin(DATES) & raw['Pricing Unit'].eq('EA') & raw.OTC.eq('N') &
+              raw['Classification for Rate Setting'].eq('G') &
+              raw['Pharmacy Type Indicator'].eq('C/I') &
+              raw['NADAC Per Unit'].gt(0))
+    panel = raw.loc[select, ['NDC', 'date', 'NDC Description', 'NADAC Per Unit']].copy()
+    panel['NDC'] = panel.NDC.astype('str')
+    descriptions = panel.pop('NDC Description')
+    normalized = descriptions.cat.categories.str.strip().str.upper().str.replace(r'\s+', ' ', regex=True)
+    panel['product'] = descriptions.map(dict(zip(descriptions.cat.categories, normalized))).astype('str')
+    return panel.loc[panel['product'].str.contains(r'\b(?:TABLET|CAPSULE|TAB|CAP)\b', na=False)]
+
+
 def prepare():
     READY.mkdir(exist_ok=True, parents=True)
     audit = {}
     rx = prescriptions(audit)
     print('National counts ready', flush=True)
-    cols = ['NDC Description', 'NDC', 'NADAC Per Unit', 'As of Date', 'Pricing Unit',
-            'Classification for Rate Setting', 'Pharmacy Type Indicator', 'OTC']
-    raw = pd.read_csv(source('nadac'), usecols=cols, dtype={'NDC': 'str'})
-    raw['date'] = pd.to_datetime(raw['As of Date'], format='%m/%d/%Y')
-    assert raw.NDC.str.fullmatch('[0-9]{11}').all()
-    assert not raw.duplicated(['NDC', 'date']).any()
-    assert set(DATES).issubset(set(raw.date))
-    audit.update(nadac_rows=len(raw), snapshots=int(raw.date.nunique()), review_snapshots=len(DATES))
-    # Exact descriptions group packages. Restrict to identifiable tablets/capsules priced per each.
-    raw['product'] = raw['NDC Description'].str.strip().str.upper().str.replace(r'\s+', ' ', regex=True)
-    select = (raw.date.isin(DATES) & raw['Pricing Unit'].eq('EA') & raw.OTC.eq('N') &
-              raw['Classification for Rate Setting'].eq('G') &
-              raw['Pharmacy Type Indicator'].eq('C/I') &
-              raw['product'].str.contains(r'\b(?:TABLET|CAPSULE|TAB|CAP)\b', regex=True) &
-              raw['NADAC Per Unit'].gt(0))
-    panel = raw.loc[select, ['NDC', 'date', 'product', 'NADAC Per Unit']].copy()
+    panel = price_panel(source('nadac'), audit)
     jan = panel[panel.date.eq(DATES[0])].copy()
     matched = jan.join(rx, on='NDC', how='inner').copy()
     # Freeze a representative package before making any comparisons. Never swap in a later NDC.

@@ -6,16 +6,47 @@ from pathlib import Path
 import re
 import sys
 import unittest
+from io import StringIO
+from unittest.mock import patch
+from xml.etree import ElementTree
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 import model
+import prepare
 import quantities
+import report
 import validate
 
 
 class PortfolioTests(unittest.TestCase):
+    def test_price_panel(self):
+        header = ('NDC Description,NDC,NADAC Per Unit,As of Date,Pricing Unit,'
+                  'Classification for Rate Setting,Pharmacy Type Indicator,OTC\n')
+        first = ' sample   tab ,00000000001,1.5,01/01/2025,EA,G,C/I,N\n'
+        other = 'SAMPLE TAB,00000000001,1.4,01/08/2025,EA,G,C/I,N\n'
+        raw = header + first + first.replace('0001','0002').replace(' sample   tab ','SAMPLE TAB') + other
+        audit = {}
+        with patch.object(prepare,'DATES',prepare.DATES[:1]):
+            panel = prepare.price_panel(StringIO(raw),audit)
+            self.assertEqual(panel.NDC.tolist(),['00000000001','00000000002'])
+            self.assertEqual(panel['product'].tolist(),['SAMPLE TAB']*2)
+            self.assertEqual(audit,{'nadac_rows':3,'snapshots':2,'review_snapshots':1})
+            # Invalid rows must still fail the audit outside the review dates.
+            with self.assertRaisesRegex(ValueError,'Duplicate'):
+                prepare.price_panel(StringIO(raw+other),{})
+            with self.assertRaisesRegex(ValueError,'11-digit'):
+                prepare.price_panel(StringIO(raw.replace('00000000001','')), {})
+
+    def test_comparison_graphic(self):
+        svg = (ROOT/'docs/coverage.svg').read_text(encoding='utf-8')
+        self.assertEqual(svg.strip(), report.comparison_graphic())
+        labels = [t.text for t in ElementTree.fromstring(svg).findall('.//{*}text')]
+        values = validate.read(ROOT/'results/comparison.csv').coverage_pct
+        self.assertCountEqual([s for s in labels if s.endswith('%') and ' ' not in s],
+                              [f'{value:.2f}%' for value in values])
+
     def test_independent_scoring(self):
         validate.validate()
 
@@ -71,17 +102,21 @@ class PortfolioTests(unittest.TestCase):
             if isinstance(v,list):
                 for sub in v:inspect(sub)
         pages=model.REPORT/'definition/pages'
-        meta=json.loads((pages/'pages.json').read_text())
+        meta=json.loads((pages/'pages.json').read_text(encoding='utf-8'))
         self.assertEqual(len(meta['pageOrder']),3)
         for name in meta['pageOrder']:
             vpaths=list((pages/name).glob('visuals/*/visual.json'))
             self.assertGreaterEqual(len(vpaths),9)
+            tab_order = {}
             for path in vpaths:
-                v=json.loads(path.read_text())
+                v=json.loads(path.read_text(encoding='utf-8'))
                 inspect(v)
                 box=v['position']
+                self.assertNotIn(box['tabOrder'],tab_order)
+                tab_order[box['tabOrder']]=box['y']
                 self.assertLessEqual(box['x']+box['width'],1360)
                 self.assertLessEqual(box['y']+box['height'],800)
+            self.assertEqual(tab_order[max(tab_order)],max(tab_order.values()))
 
     def test_saved_desktop_report(self):
         path=model.BI/'QuoteReview.pbix'

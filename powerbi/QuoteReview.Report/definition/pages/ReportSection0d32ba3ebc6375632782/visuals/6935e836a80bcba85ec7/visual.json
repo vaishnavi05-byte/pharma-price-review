@@ -53,7 +53,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Choose a review limit. Coverage measures the share of modeled cost increases still above the 5% threshold four weeks later.",
+                    "value": "Choose 5, 10 or 20 slots. “All” uses 10. Coverage is the share of modeled extra cost for alerts still elevated four weeks later.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17px",
